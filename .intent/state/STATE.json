@@ -1,11 +1,12 @@
 {
   "$schema": "meta-intent/0.2/state",
   "id": "dsh-roleplay",
-  "revision": "0.1.0-draft.2",
+  "revision": "0.1.0-draft.3",
   "status": "draft",
   "document": "STATE.md",
   "logs": [
-    "../logs/2026-10-13-roleplay-presets.md"
+    "../logs/2026-10-13-roleplay-presets.md",
+    "../logs/2026-10-13-thinking-ablation.md"
   ],
   "protocol": {
     "id": "meta-intent",

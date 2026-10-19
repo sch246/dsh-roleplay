@@ -1,7 +1,7 @@
 # dsh-roleplay — 两个 agent preset：
 #   roleplay  交互式角色扮演（带 .roleplay-memory/ 文件记忆）
-#   actor     零框架演员（无工具、无工作区指令、系统提示词只有一段）
-# preset 是 agent 级作用域的插件行列表；`complete: true` 让 persona 成为唯一系统提示词段。
+#   actor     零框架演员；全局工具仍可见，调用方用 allowTools/disableTools 裁剪。
+# preset 是 agent 级作用域的插件行列表；complete 作用于该 persona 注册，逐子 persona 会覆盖它。
 # 注意：frame 里**故意不写思考方式**——思考指令只放在第一轮 user 消息末尾的官方 marker 里。
 # 写进系统提示词会让它变成"一条要求"，thinking 会退回写手规划（2026-10-13 实测）。
 - insert:
@@ -59,7 +59,7 @@
         id: actor
         name: 演员（零框架）
         order: 21
-        description: 给 spawn_agent 用的演员：没有任何工具、不注入工作区指令与运行时上下文，系统提示词只有调用方传进来的那一段人设。preset 的默认 persona 留空——规则块会伤 thinking，实测见 README。
+        description: 给 spawn_agent 用的演员：preset 只提供空 persona，不添加工具；全局工具需调用方用 allowTools 或 disableTools 裁剪。运行时上下文被抑制，人物卡由逐子 persona 传入。规则块的历史观察见 README。
         plugins:
           - id: persona
             name: '@deepseek-ai/dsh-persona'

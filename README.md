@@ -2,15 +2,16 @@
 
 给 DeepSeek Harness 的两个 agent preset：一个交互式角色扮演模式，一个给 `spawn_agent` 用的零框架演员。
 
-## 安装（已完成）
+## 安装与目标
 
 ```sh
-cd /root/deepseek-harness
-node apps/cli/lib/bin.js plugin --profile web add /root/dsh-roleplay
-node apps/cli/lib/bin.js --profile web --dump-config | grep -A4 preset-actor
+export DSH_CHECKOUT=/absolute/harness
+export DSH_HOME=/absolute/private-home
+node "$DSH_CHECKOUT/apps/cli/lib/bin.js" plugin --profile sdk add /absolute/dsh-roleplay
+node "$DSH_CHECKOUT/apps/cli/lib/bin.js" --profile sdk --dump-config
 ```
 
-2026-10-13 已装进 live profile（`bundles` 与 `dependencies` 都含 `@local/dsh-roleplay`），**未重启**，正在跑的进程当场就能用 `preset: "actor"`——热挂验证通过。
+当前 Bundle 的精确 peers 对应 Harness 0.2.1-rc.2；由受支持的 `dsh` profile 启动，不需要额外运行程序。2026-10-13 的 live 热挂与模型实测属于旧版历史证据，不代表此候选已经启用。安装前保留现有 profile 覆盖与工作目录中的 `.roleplay-memory/`；安装和卸载都不删除记忆文件。
 
 ## 两个 preset
 
@@ -19,9 +20,9 @@ node apps/cli/lib/bin.js --profile web --dump-config | grep -A4 preset-actor
 | `roleplay` | 单人交互式角色扮演 | `persona`(frame) + `tool-fs` + `tool-fs-search`，记忆写在 `.roleplay-memory/` |
 | `actor` | GM 主持的多 agent 场景里的演员 | **只有 `persona` 一行**：preset 不带任何工具行，无工作区指令、无 runtime 快照 |
 
-两者都是 `complete: true` + `includeRuntimeContext: false`。
+两者的 preset persona 都配置 `complete: true` + `includeRuntimeContext: false`。逐子 `persona` 会覆盖 prefix 注册；不要由 preset 字段推断实际系统提示只剩一段。
 
-## 上下文账（实测）
+## 旧版上下文观察（2026-10-13）
 
 `complete: true` **只保证 persona 是唯一的人设段，遮不掉宿主部署层的段落**。用 `preset: actor` 起一个子代理：
 
@@ -30,7 +31,7 @@ node apps/cli/lib/bin.js --profile web --dump-config | grep -A4 preset-actor
 | 只用 preset | **3624**：卡 342 + frame 602 + 宿主身份 48 + `ui:deliverable-file-references` 1304 + `app:web-surface` 991 + `harness:source` 321 |
 | preset + `overlay.sections` 覆盖这三段 | **401**：宿主身份 48 + 卡 342 + 三个占位符 |
 
-所以**调用方必须带 `overlay.sections`**：
+当时调用方通过 `overlay.sections` 覆盖这些段；下面是旧版配方，目标部署应检查实际请求后选择需要覆盖的段：
 
 ```yaml
 overlay:
@@ -97,5 +98,9 @@ marker 原文：
 ## 已知边界
 
 - `@deepseek-ai/dsh-persona` 的字段名是 `prefix`（必填），**不是 `text`**；写错会让 preset 激活失败。
-- `actor` **不是零工具**（2026-10-13 更正）。preset 只声明一行 persona，但子代理仍继承**全局工具注册表**——实测一个 actor 子代理的工具是 7 个：`agentgame_game` / `get_weather` / `list_models` / `remote_exec` / `shared_room` / `shared_room_state` / `spawn_agent`（注意它还能再开子代理）。要真正砍掉必须由调用方传 `spawn_agent.disableTools`，且名字按全局工具名校验，写错会让整个 spawn 失败。
-- 卸载：`node apps/cli/lib/bin.js plugin --profile web remove @local/dsh-roleplay`。
+- `actor` **不是零工具**（2026-10-13 更正）。preset 只声明一行 persona，但子代理仍继承**全局工具注册表**——实测一个 actor 子代理的工具是 7 个：`agentgame_game` / `get_weather` / `list_models` / `remote_exec` / `shared_room` / `shared_room_state` / `spawn_agent`（注意它还能再开子代理）。可由调用方用非空 `allowTools` 显式选择少量工具，或将当前目录的工具名全部传入 `disableTools` 得到零工具 actor；空数组沿用无调整语义。`disableTools` 优先于导入与 allow。目标的唯一 native manager 持久化这些选择，冷恢复继续应用。
+- 卸载：`node "$DSH_CHECKOUT/apps/cli/lib/bin.js" plugin --profile sdk remove @local/dsh-roleplay`。
+
+## 隔离验证
+
+与 Agent Games 的 `probe:profile` 组合运行：`roleplay` child 通过真实 read/write/grep 工具维护四个记忆文件并在冷启动后重读、搜索和续写；`actor` child 使用调用方 persona 和完整 disableTools 名单，通过桌面账本继续同一会话。只用 loopback mock 检查装配、提示、工具、持久化和路由，不据此判定真实模型的文学表现或思考风格。此 Bundle 没有编译产物或自有 continuation executor。

@@ -17,7 +17,7 @@ node apps/cli/lib/bin.js --profile web --dump-config | grep -A4 preset-actor
 | id | 用途 | 挂载 |
 | --- | --- | --- |
 | `roleplay` | 单人交互式角色扮演 | `persona`(frame) + `tool-fs` + `tool-fs-search`，记忆写在 `.roleplay-memory/` |
-| `actor` | GM 主持的多 agent 场景里的演员 | **只有 `persona` 一行**：无工具、无工作区指令、无 runtime 快照 |
+| `actor` | GM 主持的多 agent 场景里的演员 | **只有 `persona` 一行**：preset 不带任何工具行，无工作区指令、无 runtime 快照 |
 
 两者都是 `complete: true` + `includeRuntimeContext: false`。
 
@@ -97,5 +97,5 @@ marker 原文：
 ## 已知边界
 
 - `@deepseek-ai/dsh-persona` 的字段名是 `prefix`（必填），**不是 `text`**；写错会让 preset 激活失败。
-- `actor` 是零工具的：演员不能自己掷骰、不能读写账本，机制交给 GM 或独立舞台监督。
+- `actor` **不是零工具**（2026-10-13 更正）。preset 只声明一行 persona，但子代理仍继承**全局工具注册表**——实测一个 actor 子代理的工具是 7 个：`agentgame_game` / `get_weather` / `list_models` / `remote_exec` / `shared_room` / `shared_room_state` / `spawn_agent`（注意它还能再开子代理）。要真正砍掉必须由调用方传 `spawn_agent.disableTools`，且名字按全局工具名校验，写错会让整个 spawn 失败。
 - 卸载：`node apps/cli/lib/bin.js plugin --profile web remove @local/dsh-roleplay`。
